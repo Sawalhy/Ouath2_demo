@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String       @id @default(uuid()) @db.Uuid
+  email           String?      @unique
+  emailNormalized String?      @unique
+  name            String?
+  pictureUrl      String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  credentials     Credentials?
+  sessions        Session[]
+  oauthAccounts   OAuthAccount[]
+}
+
+model Credentials {
+  userId       String   @id @db.Uuid
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Session {
+  id                    String    @id @default(uuid()) @db.Uuid
+  userId                String    @db.Uuid
+  refreshTokenHash      String
+  refreshTokenExpiresAt DateTime
+  previousRefreshTokenHash      String?
+  previousRefreshTokenExpiresAt DateTime?
+  revokedAt             DateTime?
+  lastUsedAt            DateTime?
+  userAgent             String?
+  ip                    String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model OAuthAccount {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @db.Uuid
+  provider        String   // "google", "facebook", "x", etc.
+  providerUserId  String   // stable id from provider (sub, FB id, etc.)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
